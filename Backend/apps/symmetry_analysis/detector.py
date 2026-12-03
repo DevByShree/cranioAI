@@ -2,7 +2,6 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
-
 class FaceDetector:
 
     def __init__(self):
@@ -17,12 +16,18 @@ class FaceDetector:
 
     def detect(self, image):
 
+        if image is None or image.size == 0:
+            raise ValueError("The uploaded image could not be decoded.")
+
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
-        results = self.face_mesh.process(rgb)
+        try:
+            results = self.face_mesh.process(rgb)
+        finally:
+            self.face_mesh.close()
 
         if not results.multi_face_landmarks:
-            return None
+            raise ValueError("No face was detected. Upload a clear, front-facing photo.")
 
         face = results.multi_face_landmarks[0]
 

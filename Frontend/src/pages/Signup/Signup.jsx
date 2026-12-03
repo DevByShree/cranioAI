@@ -4,7 +4,9 @@ import './Signup.css'
 import axios from "axios"
 import { useNavigate } from 'react-router-dom'
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import toast from "react-hot-toast";
 import loginBg from "../../assets/login-bg.png";
+import { apiUrl } from "../../api";
 
 export default function Signup() {
 
@@ -18,10 +20,8 @@ export default function Signup() {
   const handleSubmit = async (e) => {
 
     e.preventDefault()
-    console.log('Signup:', form)
-
     if (form.password !== form.confirm) {
-      alert("Passwords do not match");
+      toast.error("Passwords do not match");
       return;
     }
 
@@ -33,17 +33,22 @@ export default function Signup() {
         password: form.password
       };
 
-      const response = await axios.post("http://127.0.0.1:8000/accounts/signup/", data);
-
-      alert(response.data.message);
+      const response = await axios.post(apiUrl("accounts/signup/"), data);
 
       if (response.data.message === "User created Successfully") {
+        toast.success(response.data.message);
         navigate("/login");
+      } else {
+        toast.error(response.data.message || "Signup Failed");
       }
 
     } catch (error) {
-      console.log(error);
-      alert("signup Failed");
+      const errData = error.response?.data;
+      const msg = Array.isArray(errData?.message)
+        ? errData.message.join(" ")
+        : errData?.message || errData?.detail || errData?.error;
+
+      toast.error(msg || "Signup Failed");
     }
 
   }
@@ -72,7 +77,7 @@ export default function Signup() {
             <p className='hero-description'>Advanced 3D facial analysis technology <br />for accurate insights and better outcomes.</p>
           </div>
 
-          <div style={{ 'justify-items': "center", width: "100%" }} >
+          <div style={{ justifyItems: "center", width: "100%" }} >
             <div className="feature-box">
               <div className="feature">
                 <div className="icon">🛡️</div>
@@ -172,7 +177,7 @@ export default function Signup() {
             <button type="submit" className="signup-submit">Create Account</button>
           </form>
           <div className="signup-divider">or</div>
-          <button className="signup-google">
+          {/* <button className="signup-google">
             <svg viewBox="0 0 24 24" width="20" height="20">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
@@ -180,7 +185,7 @@ export default function Signup() {
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z" />
             </svg>
             Sign up with Google
-          </button>
+          </button> */}
           <p className="signup-login">
             Already have an account? <Link to="/login">Sign in</Link>
           </p>

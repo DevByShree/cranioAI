@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import './Dashboard.css'
+import { apiUrl, mediaUrl, readSessionJson } from "../../api";
 import axios from "axios";
 
 const recommendations = [
@@ -21,40 +22,38 @@ const iconPaths = {
 
 export default function Dashboard() {
 
-  const [analysis, setAnalysis] = useState(() => {
-    const saved = localStorage.getItem("analysis");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const analysis = readSessionJson("analysis", null);
 
   useEffect(() => {
+    localStorage.removeItem("dashboardData");
     refreshDashboard();
   }, []);
-  
+
   const [dashboardData, setDashboardData] = useState(null);
-  
+
   const refreshDashboard = async () => {
     try {
       const access_token = localStorage.getItem("access_token") || sessionStorage.getItem("access_token");
       const response = await axios.get(
-        "http://127.0.0.1:8000/api/dashboard/",
+        apiUrl("api/dashboard/"),
         {
           headers: {
             Authorization: `Bearer ${access_token}`,
           },
         }
       );
-      
+
       setDashboardData(response.data);
-      
-      localStorage.setItem(
+
+      sessionStorage.setItem(
         "dashboardData",
         JSON.stringify(response.data)
       );
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setDashboardData(readSessionJson("dashboardData", null));
     }
   };
-  
+
   const latestAnalysis = dashboardData?.recent_uploads?.[0];
   const score = latestAnalysis?.overall_score || 0;
   const circumference = 2 * Math.PI * 52;
@@ -122,7 +121,7 @@ export default function Dashboard() {
           </div>
           <div className="dash-preview-img">
             {dashboardData ? (
-              <img src={`http://127.0.0.1:8000${latestImage}`} alt="Preview" className="preview-image" />
+              <img src={mediaUrl(latestImage)} alt="Preview" className="preview-image" />
             ) : (
               <svg viewBox="0 0 100 120" width="100%" height="100%">
                 <ellipse cx="50" cy="60" rx="35" ry="50" fill="none" stroke="var(--border)" strokeWidth="1.5" />
@@ -178,7 +177,7 @@ export default function Dashboard() {
       </div>
 
       {/* Bottom Row */}
-      <div className="dash-bottom-row">
+      {/* <div className="dash-bottom-row">
         <div className="dash-card dash-rec-card">
           <div className="dash-card-head">
             <h3>AI Recommendations</h3>
@@ -201,7 +200,7 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
-      </div>
+      </div> */}
 
       {/* Chart */}
       <div className="dash-card dash-chart-card">
@@ -232,7 +231,7 @@ export default function Dashboard() {
             <div className="dash-recent-item" key={a.id}>
               <div className="dash-recent-thumb">
                 <img
-                  src={`http://127.0.0.1:8000${a.uploaded_image || ''}`}
+                  src={mediaUrl(a.uploaded_image)}
                   alt="upload"
                 />
               </div>

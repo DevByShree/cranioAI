@@ -1,18 +1,9 @@
 import numpy as np
-
-from .constants import (
-    LANDMARK_PAIRS,
-    CENTER_POINTS
-)
-
+from .constants import (LANDMARK_PAIRS,CENTER_POINTS)
 from scipy.spatial import procrustes
-
 from .constants import SHAPE_REGIONS
-
 from .utils import mirror
-
 from .normalize import LandmarkNormalizer
-
 
 class SymmetryAnalyzer:
 
@@ -68,99 +59,70 @@ class SymmetryAnalyzer:
 
         }
 
-    # ------------------------------
 
     def midline(self, landmarks):
-
         pts = landmarks[CENTER_POINTS]
 
         return np.mean(pts[:,0])
 
-    # ------------------------------
-
     def pair_error(self, landmarks, left, right, mid_x):
-
         L = landmarks[left]
-
         R = landmarks[right]
-
         L = mirror(L, mid_x)
 
         return np.linalg.norm(L - R)
 
-    # ------------------------------
-
     def region_error(self, landmarks, pairs, mid_x):
 
         errors = []
-
         for left, right in pairs:
-
             errors.append(
-
                 self.pair_error(
                     landmarks,
                     left,
                     right,
                     mid_x
                 )
-
             )
 
         return np.mean(errors)
 
-    # ------------------------------
-
     def overall_error(self, region_errors):
-
+        
         return np.mean(
-
             list(region_errors.values())
 
         )
-
     def analyze(self, landmarks, normalize=False):
 
         if normalize:
-
             landmarks = LandmarkNormalizer().normalize(
                 landmarks
             )
-
         mid_x = self.midline(
             landmarks
         )
-
         distance_errors = {}
-
         for region, pairs in self.regions.items():
-
             distance_errors[region] = self.region_error(
                 landmarks,
                 pairs,
                 mid_x
             )
-
         shape_errors = self.shape_errors(
             landmarks,
             mid_x
         )
-
         pair_errors = self.pair_errors(
             landmarks,
             mid_x
         )
-
         return {
 
             "midline": mid_x,
-
             "distance_errors": distance_errors,
-
             "shape_errors": shape_errors,
-
             "pair_errors": pair_errors
-
         }
     
     def procrustes_error(
@@ -172,9 +134,7 @@ class SymmetryAnalyzer:
         ):
 
         left = landmarks[left_indices].copy()
-
         right = landmarks[right_indices].copy()
-
         left[:,0] = 2*mid_x-left[:,0]
 
         _,_,error = procrustes(
@@ -191,33 +151,22 @@ class SymmetryAnalyzer:
     ):
 
         results={}
-
         for region,data in SHAPE_REGIONS.items():
-
             results[region]=self.procrustes_error(
-
                 landmarks,
-
                 data["left"],
-
                 data["right"],
 
                 mid_x
 
             )
-
         return results
     
     def landmark_errors(self, landmarks, mid_x):
-
         errors = {}
-
         for left, right in LANDMARK_PAIRS.items():
-
             left_point = landmarks[left]
-
             right_point = landmarks[right]
-
             mirrored = mirror(
                 left_point,
                 mid_x
@@ -233,11 +182,8 @@ class SymmetryAnalyzer:
         return errors
     
     def pair_errors(self, landmarks, mid_x):
-
         errors = []
-
         for left, right in LANDMARK_PAIRS.items():
-
             left_point = landmarks[left]
             right_point = landmarks[right]
 
@@ -255,12 +201,9 @@ class SymmetryAnalyzer:
             ) / 2
 
             errors.append({
-
                 "left": left,
                 "right": right,
-
                 "midpoint": midpoint,
-
                 "error": float(error)
 
             })

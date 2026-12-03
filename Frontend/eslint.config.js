@@ -36,7 +36,7 @@ export default [
     },
   },
   {
-    files: ['**/Visualization/Visualization.jsx'],
+    files: ['**/Visualization/Visualization.jsx', '**/components/FaceModel.jsx'],
     rules: {
       'react/no-unknown-property': 'off',
     },

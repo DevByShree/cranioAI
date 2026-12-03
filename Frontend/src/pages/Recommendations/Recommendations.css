@@ -24,6 +24,14 @@
   color: var(--text-secondary);
 }
 
+/* ---------- Empty State ---------- */
+.rec-empty,
+.rec-page>p,
+.rec-page>h2,
+.rec-page>h3 {
+  color: #000 !important;
+}
+
 /* ---------- Tabs ---------- */
 .rec-tabs {
   display: flex;

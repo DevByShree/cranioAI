@@ -13,25 +13,16 @@ class AnalysisHistory(models.Model):
     uploaded_image = models.ImageField(
         upload_to="uploads/"
     )
-
     overall_score = models.FloatField()
-
     eyes_score = models.FloatField()
-
     eyebrows_score = models.FloatField()
-
     nose_score = models.FloatField()
-
     mouth_score = models.FloatField()
-
     jaw_score = models.FloatField()
-
     alignment_angle = models.FloatField()
-
     overlay_image = models.ImageField(
         upload_to="generated_images/"
     )
-
     glb_model = models.FileField(
         upload_to="generated_models/"
     )

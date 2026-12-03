@@ -1,6 +1,8 @@
 import './History.css'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
+import * as XLSX from 'xlsx'
+import { apiUrl } from "../../api";
 
 const iconPaths = {
   scan: <><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" /></>,
@@ -20,15 +22,15 @@ export default function History() {
 
         const access_token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
 
-        const response = await axios.get('http://localhost:8000/api/history/', {
+        const response = await axios.get(apiUrl('api/history/'), {
           headers: {
             'Authorization': `Bearer ${access_token}`
           }
         });
 
         setHistory(response.data);
-      } catch (error) {
-        console.error('Error fetching history:', error);
+      } catch {
+        setHistory([]);
       } finally {
         setLoading(false);
       }
@@ -53,47 +55,34 @@ export default function History() {
   const exportCSV = () => {
     if (!history.length) return;
 
-    const rows = history.map((item, index) => ({
-      ID: index + 1,
-      Date: new Date(item.created_at).toLocaleDateString(),
-      Time: new Date(item.created_at).toLocaleTimeString(),
-      Score: item.overall_score.toFixed(2),
-      Status:
-        item.overall_score >= 85
-          ? "Excellent"
-          : item.overall_score >= 70
-            ? "Good"
-            : "Needs Work",
-    }));
+    const pad = (n) => String(n).padStart(2, "0");
 
-    const headers = Object.keys(rows[0]);
-
-    const csv = [
-      headers.join(","),
-      ...rows.map((row) =>
-        headers
-          .map((header) => `"${String(row[header]).replace(/"/g, '""')}"`)
-          .join(",")
-      ),
-    ].join("\n");
-
-    const blob = new Blob([csv], {
-      type: "text/csv;charset=utf-8;",
+    const rows = history.map((item, index) => {
+      const d = new Date(item.created_at);
+      return {
+        ID: index + 1,
+        Date: `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`,
+        Time: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+        Score: Number(item.overall_score.toFixed(2)),
+        Status:
+          item.overall_score >= 85
+            ? "Excellent"
+            : item.overall_score >= 70
+              ? "Good"
+              : "Needs Work",
+      };
     });
 
-    const url = URL.createObjectURL(blob);
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [{ wch: 6 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 14 }];
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `analysis-history-${new Date()
-      .toISOString()
-      .split("T")[0]}.csv`;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "History");
 
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
+    XLSX.writeFile(
+      wb,
+      `analysis-history-${new Date().toISOString().split("T")[0]}.xlsx`
+    );
   };
 
   if (loading) {
@@ -111,7 +100,7 @@ export default function History() {
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
           </svg>
-          Export CSV
+          Export Excel
         </button>
       </div>
 
@@ -136,12 +125,12 @@ export default function History() {
       <div className="history-card">
         <div className="history-card-head">
           <h3>Past Analyses</h3>
-          <div className="history-search">
+          {/* <div className="history-search">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
             </svg>
             <input type="text" placeholder="Search by date..." />
-          </div>
+          </div> */}
         </div>
 
         <div className="history-table">
@@ -151,13 +140,13 @@ export default function History() {
             <span>Time</span>
             <span>Score</span>
             <span>Status</span>
-            <span>Action</span>
+            {/* <span>Action</span> */}
           </div>
           {history.map((item) => (
             <div className="history-table-row" key={item.id}>
               <div className="history-thumb">
                 <img
-                  src={`http://127.0.0.1:8000${item.uploaded_image || ''}`}
+                  src={item.uploaded_image || ''}
                   alt="upload"
                 />
               </div>
@@ -168,13 +157,13 @@ export default function History() {
                 className={`history-status ${item.overall_score >= 85 ? "good" : item.overall_score >= 70 ? "average" : "starting"}`}>
                 {item.overall_score >= 85 ? "Excellent" : item.overall_score >= 70 ? "Good" : "Needs Work"}
               </span>
-              <button className="history-view-btn"
+              {/* <button className="history-view-btn"
                 onClick={() => console.log(item)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />
                 </svg>
                 View
-              </button>
+              </button> */}
             </div>
           ))}
         </div>

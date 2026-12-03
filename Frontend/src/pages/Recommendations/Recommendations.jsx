@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './Recommendations.css'
+import { readSessionJson } from "../../api";
 //import { useLocation } from "react-router-dom";
 
 const tabs = ['All', 'Face', 'Jaw', 'Eyes']
@@ -16,18 +17,10 @@ const iconPaths = {
 }
 
 export default function Recommendations() {
-  const storedRecommendations = JSON.parse(
-    localStorage.getItem("recommendations") || "[]"
-  );
-
-  const storedAnalysis = JSON.parse(
-    localStorage.getItem("analysis") || "{}"
-  );
+  const [activeTab, setActiveTab] = useState('All')
+  const storedRecommendations = readSessionJson("analysis", null)?.recommendations || [];
 
   const exercises = storedRecommendations;
-
-  console.log("Stored Recommendations:", storedRecommendations);
-  console.log("Stored Analysis:", storedAnalysis);
 
   if (exercises.length === 0) {
     return (
@@ -35,7 +28,7 @@ export default function Recommendations() {
         style={{
           padding: "40px",
           textAlign: "center",
-          color: "#fff",
+          color: "#000",
         }}
       >
         <h2>No Analysis Found</h2>
@@ -46,7 +39,6 @@ export default function Recommendations() {
       </div>
     );
   }
-  const [activeTab, setActiveTab] = useState('All')
   const filtered = activeTab === 'All' ? exercises : exercises.filter(e => e.category === activeTab)
 
   return (

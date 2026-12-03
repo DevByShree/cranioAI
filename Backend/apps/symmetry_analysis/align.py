@@ -7,8 +7,6 @@ LEFT_EYE = [
 
 RIGHT_EYE = [
     362,263,387,386,385,384,398,466
-
-
 ]
 
 class FaceAligner:
@@ -50,9 +48,7 @@ class FaceAligner:
         )
 
         ones = np.ones((landmarks.shape[0],1))
-
         points = np.hstack([landmarks,ones])
-
         aligned_landmarks = rotation.dot(points.T).T
 
         return aligned_image, aligned_landmarks, angle

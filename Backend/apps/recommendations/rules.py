@@ -1,37 +1,10 @@
-"""
-
-Creates fuzzy rules dynamically based on
-the facial regions used by an exercise.
-
-"""
-
-# pyrefly: ignore [missing-import]
 from skfuzzy import control as ctrl
 
 
 def build_rules(inputs, priority, target_regions):
-    """
-    Build fuzzy rules for a single exercise.
-
-    Parameters
-    ----------
-    inputs : dict
-        Input fuzzy variables.
-
-    priority : Consequent
-        Output priority variable.
-
-    target_regions : list[str]
-        Facial regions affected by this exercise.
-
-    Returns
-    -------
-    list[ctrl.Rule]
-    """
-
+  
     rules = []
 
-    # Individual region rules
     for region in target_regions:
 
         variable = inputs[region]
@@ -57,7 +30,6 @@ def build_rules(inputs, priority, target_regions):
             )
         )
 
-    # Combined rule
     if len(target_regions) >= 2:
 
         antecedent = inputs[target_regions[0]]["low"]

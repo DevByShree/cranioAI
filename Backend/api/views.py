@@ -1,21 +1,16 @@
 import os
-import traceback
 import uuid
-
-# pyrefly: ignore [missing-import]
+from pathlib import Path
+from django.conf import settings
+from django.core.files.storage import default_storage
 from rest_framework.views import APIView
-# pyrefly: ignore [missing-import]
 from rest_framework.response import Response
-# pyrefly: ignore [missing-import]
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
-
 from .serializers import ImageUploadSerializer
-
 from apps.symmetry_analysis.services import (SymmetryAnalysisService)
 from apps.model_generation.services import (FaceModelGenerator)
 from apps.recommendations.services import (RecommendationService)
-
 from analysis.models import AnalysisHistory
 
 class AnalyzeAndGenerateAPIView(APIView):
@@ -34,76 +29,69 @@ class AnalyzeAndGenerateAPIView(APIView):
 
         image_file = serializer.validated_data["image"]
 
-        upload_dir = "media/uploads"
-        os.makedirs(upload_dir, exist_ok=True)
+        suffix = Path(image_file.name).suffix.lower()
+        filename = f"{uuid.uuid4().hex}{suffix}"
+        image_name = default_storage.save(f"uploads/{filename}", image_file)
+        image_path = default_storage.path(image_name)
+        generated_paths = [image_path]
 
-        filename = f"{uuid.uuid4()}_{image_file.name}"
-
-        image_path = os.path.join(
-            upload_dir,
-            filename
-        )
-
-        with open(image_path, "wb+") as destination:
-            for chunk in image_file.chunks():
-                destination.write(chunk)
-
-        service = SymmetryAnalysisService()
-
-        generator_service = FaceModelGenerator()
-        recommendation_service = RecommendationService()
-        
         try:
-            
+            service = SymmetryAnalysisService()
+            recommendation_service = RecommendationService()
             symmetry_result = service.analyze(image_path)
+            generated_paths.append(symmetry_result["overlay_image"])
             recommendations = recommendation_service.generate(symmetry_result)
+            generator_service = FaceModelGenerator()
             model_result = generator_service.generate(image_path)
+            generated_paths.append(model_result["model_path"])
             
             AnalysisHistory.objects.create(
                         user=request.user,
-
-                        uploaded_image=f"uploads/{filename}",
-
+                        uploaded_image=image_name,
                         overall_score=symmetry_result["overall_score"],
-
                         eyes_score=symmetry_result["region_scores"]["eyes"],
                         eyebrows_score=symmetry_result["region_scores"]["eyebrows"],
                         nose_score=symmetry_result["region_scores"]["nose"],
                         mouth_score=symmetry_result["region_scores"]["mouth"],
                         jaw_score=symmetry_result["region_scores"]["jaw"],
-
                         alignment_angle=symmetry_result["alignment_angle"],
-
-                        overlay_image=symmetry_result["overlay_image"].replace("media/", ""),
-
-                        glb_model=model_result["model_path"].replace("media/", "")
+                        overlay_image=str(Path(symmetry_result["overlay_image"]).relative_to(settings.MEDIA_ROOT)),
+                        glb_model=str(Path(model_result["model_path"]).relative_to(settings.MEDIA_ROOT))
                     )
             
-            
-        except Exception as e:
-            traceback.print_exc()
+        except ValueError as e:
+            for path in generated_paths:
+                if os.path.isfile(path):
+                    os.remove(path)
             return Response(
-                { "success": False,
-                    "error": str(e) },
-                status=500)
-
-        base_url = request.build_absolute_uri("/")[:-1]
+                {"success": False, "error": str(e)},
+                status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            for path in generated_paths:
+                if os.path.isfile(path):
+                    os.remove(path)
+            return Response(
+                {"success": False, "error": "Image analysis failed. Please try another image."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         response_data = {
 
             "success": True,
+            "uploaded_image": request.build_absolute_uri(
+                f"{settings.MEDIA_URL}{Path(image_name).as_posix()}"
+            ),
 
             "symmetry_analysis": {
                 **symmetry_result,
-                "overlay_image": f"{base_url}/{symmetry_result['overlay_image']}"
+                "overlay_image": request.build_absolute_uri(
+                    f"{settings.MEDIA_URL}{Path(symmetry_result['overlay_image']).relative_to(settings.MEDIA_ROOT).as_posix()}"
+                )
             },
-
             "generated_model": {
-                "glb_url": f"{base_url}/{model_result['model_path']}"
+                "glb_url": request.build_absolute_uri(
+                    f"{settings.MEDIA_URL}{Path(model_result['model_path']).relative_to(settings.MEDIA_ROOT).as_posix()}"
+                )
             },
-
             "recommendations": recommendations
         }   
-        print(response_data)
-
         return Response(response_data)

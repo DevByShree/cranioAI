@@ -1,28 +1,12 @@
-"""
-Core fuzzy recommendation engine.
-
-Converts facial symmetry analysis into personalized
-exercise recommendations.
-"""
-
 from typing import Any, Dict, List
-
-# pyrefly: ignore [missing-import]
 from skfuzzy import control as ctrl
-
 from .exercise_data import EXERCISES
-from .memberships import (
-    create_input_variables,
-    create_priority_consequent,
-)
+from .memberships import (create_input_variables,create_priority_consequent)
 from .rules import build_rules
 
 
 class RecommendationEngine:
-    """
-    Facial exercise recommendation engine.
-    """
-
+ 
     TARGET_SCORE = 85.0
 
     def __init__(self):
@@ -33,9 +17,6 @@ class RecommendationEngine:
         self._build_simulators()
 
     def _build_simulators(self):
-        """
-        Create one fuzzy simulator for each facial region.
-        """
 
         regions = [
             "overall",
@@ -61,14 +42,9 @@ class RecommendationEngine:
             )
 
     def _evaluate_region(self, region: str, score: float) -> float:
-        """
-        Evaluate one facial region.
-        """
 
         simulator = self.simulators[region]
-
         simulator.input[region] = score
-
         simulator.compute()
 
         return float(simulator.output["priority"])
@@ -88,9 +64,6 @@ class RecommendationEngine:
         return "Low"
 
     def _get_priority_category(self, priority: float) -> str:
-        """
-        Convert fuzzy output into a linguistic category.
-        """
 
         if priority >= 80:
             return "very_high"
@@ -109,10 +82,6 @@ class RecommendationEngine:
         score_gap: float,
         weight: float,
     ) -> float:
-        """
-        Convert fuzzy category + score gap into
-        a user-friendly priority score.
-        """
 
         base_scores = {
             "low": 25,
@@ -122,11 +91,7 @@ class RecommendationEngine:
         }
 
         base = base_scores[category]
-
-        # Increase priority depending on
-        # how far below the target score we are.
         bonus = min(score_gap * 1.5, 20)
-
         priority = (base + bonus) * weight
 
         return min(priority, 100.0)
@@ -193,13 +158,12 @@ class RecommendationEngine:
 
         priorities = {}
 
-        # Overall
         priorities["overall"] = self._evaluate_region(
             "overall",
             symmetry_result["overall_score"],
         )
 
-        # Region scores
+        
         for region, score in symmetry_result["region_scores"].items():
 
             priorities[region] = self._evaluate_region(

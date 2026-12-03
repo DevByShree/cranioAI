@@ -1,8 +1,10 @@
-import { Outlet, NavLink, useLocation } from 'react-router-dom'
+import { Outlet, NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import './DashboardLayout.css'
-import { useNavigate } from "react-router-dom";
 import { PiSignOutBold } from "react-icons/pi";
+import toast from "react-hot-toast";
+import { mediaUrl, readSessionJson } from "../api";
+import cranioLogo from '../assets/logo.png'
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: 'grid', end: true },
@@ -32,18 +34,32 @@ const pageTitles = {
   '/dashboard/recommendations': 'AI Recommendations',
   '/dashboard/history': 'Analysis History',
   '/dashboard/settings': 'Settings',
+  '/dashboard/settings/profile': 'Profile',
 }
 
 export default function DashboardLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)       // mobile
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false) // desktop
+  const [avatarError, setAvatarError] = useState(false)
   const location = useLocation()
   const title = pageTitles[location.pathname] || 'Dashboard'
 
-  // const user = JSON.parse(localStorage.getItem("user"));
-  const dashboardData = JSON.parse(localStorage.getItem("dashboardData") || "{}");
+  const dashboardData = readSessionJson("dashboardData", {});
   const user = dashboardData.user || {};
 
+  const initial = (user.username || "U").charAt(0).toUpperCase();
+  const showImage = user.profile_image && !avatarError;
+
   const navigate = useNavigate();
+
+  const toggleSidebar = () => {
+    if (window.innerWidth <= 900) {
+      setSidebarOpen((prev) => !prev)
+    } else {
+      setSidebarCollapsed((prev) => !prev)
+    }
+  }
+
   const handleLogout = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
@@ -51,19 +67,20 @@ export default function DashboardLayout() {
 
     sessionStorage.removeItem("access_token");
     sessionStorage.removeItem("refresh_token");
+    sessionStorage.removeItem("analysis");
+    sessionStorage.removeItem("uploadedImage");
 
+    toast.success("Logged out successfully");
     navigate("/login");
   };
 
 
   return (
-    <div className="dash-layout">
+    <div className={`dash-layout ${sidebarCollapsed ? 'collapsed' : ''}`}>
       <aside className={`dash-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="dash-brand">
           <div className="dash-logo">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a9 9 0 0 1 0 18M12 3a9 9 0 0 0 0 18" />
-            </svg>
+            <img src={cranioLogo} alt="CranioAI Logo" />
           </div>
           <span className="dash-brand-name">CranioAI</span>
         </div>
@@ -90,7 +107,13 @@ export default function DashboardLayout() {
 
       <div className="dash-main">
         <header className="dash-topbar">
-          <button className="dash-hamburger" onClick={() => setSidebarOpen(!sidebarOpen)}>
+          <button
+            type="button"
+            className="dash-hamburger"
+            onClick={toggleSidebar}
+            title="Toggle sidebar"
+            aria-label="Toggle sidebar"
+          >
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
           </button>
           <h1 className="dash-page-title">{title}</h1>
@@ -100,10 +123,29 @@ export default function DashboardLayout() {
               <span className="dash-notif-dot"></span>
             </button> */}
             <div className="dash-topbar-user">
-              {/* <div className="dash-avatar sm">{user.username.slice(0, 1)}</div> */}
-              <img src={`http://127.0.0.1:8000/${user.profile_image}`} alt="" className='dash-avatar sm' />
-              <span className="dash-topbar-name">{user.username}</span>
-              <PiSignOutBold onClick={handleLogout} />
+              <Link to="/dashboard/settings/profile" className="dash-user-link" title="Open profile">
+                {showImage ? (
+                  <img
+                    src={mediaUrl(user.profile_image)}
+                    alt={user.username || "Profile"}
+                    className="dash-avatar sm"
+                    onError={() => setAvatarError(true)}
+                  />
+                ) : (
+                  <div className="dash-avatar sm">{initial}</div>
+                )}
+                <span className="dash-topbar-name">{user.username}</span>
+              </Link>
+
+              <button
+                type="button"
+                className="dash-logout-btn"
+                onClick={handleLogout}
+                title="Logout"
+                aria-label="Logout"
+              >
+                <PiSignOutBold />
+              </button>
             </div>
           </div>
         </header>

@@ -1,8 +1,10 @@
-import { useRef,useState,useEffect } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import toast from "react-hot-toast";
 import './Visualization.css'
 import FaceModel from "../../components/FaceModel";
+import { readSessionJson, mediaUrl } from "../../api";
 
 function HeadMesh() {
   const meshRef = useRef(null)
@@ -50,32 +52,57 @@ function LandmarkDots() {
   )
 }
 
-const metrics = [
-  { label: 'Symmetry Score', value: '87%' },
-  { label: 'Left/Right Balance', value: '85%' },
-  { label: 'Eye Symmetry', value: '90%' },
-  { label: 'Nose Symmetry', value: '88%' },
-  { label: 'Mouth Symmetry', value: '82%' },
-  { label: 'Chin & Jawline', value: '85%' },
-]
-
 export default function Visualization() {
-  
+
   const [analysis, setAnalysis] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   const handleReset = () => {
     window.location.reload()
   }
 
-  const glb_url = localStorage.getItem("glb_url")
+  const glb_url = readSessionJson("analysis", null)?.generated_model?.glb_url;
 
   useEffect(() => {
-      const savedAnalysis = localStorage.getItem("analysis");
-  
-      if (savedAnalysis) {
-        setAnalysis(JSON.parse(savedAnalysis));
-      }
-    }, []);
+    setAnalysis(readSessionJson("analysis", null));
+  }, []);
+
+  const handleExport = async () => {
+    if (!glb_url) {
+      toast.error("No 3D model available to export");
+      return;
+    }
+
+    // full URL ho to waisa hi use karo, warna mediaUrl se banao
+    const fileUrl = /^https?:\/\//i.test(glb_url) ? glb_url : mediaUrl(glb_url);
+
+    setExporting(true);
+    const toastId = toast.loading("Preparing 3D model...");
+
+    try {
+      const res = await fetch(fileUrl);
+      if (!res.ok) throw new Error("Download failed");
+
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "cranioai-face-model.glb";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(blobUrl);
+
+      toast.success("3D model downloaded", { id: toastId });
+    } catch {
+      // CORS ya fetch fail ho to direct link khol do
+      window.open(fileUrl, "_blank");
+      toast.error("Direct download failed, opening file in new tab", { id: toastId });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const metrics = analysis
     ? Object.entries(analysis.symmetry_analysis.region_scores).map(
@@ -170,11 +197,16 @@ export default function Visualization() {
           </div>
         </div>
 
-        <button className="viz-export-btn">
+        <button
+          type="button"
+          className="viz-export-btn"
+          onClick={handleExport}
+          disabled={exporting}
+        >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
           </svg>
-          Export 3D Model
+          {exporting ? "Exporting..." : "Export 3D Model"}
         </button>
       </div>
     </div>

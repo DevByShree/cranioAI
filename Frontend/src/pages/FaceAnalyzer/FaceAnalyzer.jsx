@@ -1,13 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import './FaceAnalyzer.css'
 import axios from "axios";
+import { apiUrl, readSessionJson } from "../../api";
 
 const states = {
   idle: { label: 'Upload a photo to begin', color: 'var(--text-muted)' },
   uploading: { label: 'Uploading image...', color: 'var(--info)' },
   analyzing: { label: 'AI analyzing facial symmetry...', color: 'var(--primary)' },
   results: { label: 'Analysis complete!', color: 'var(--success)' },
-  error: { label: 'Backend unavailable — showing demo results', color: 'var(--warning)' },
+  error: { label: 'Analysis failed. Check the image and try again.', color: 'var(--warning)' },
 }
 
 export default function FaceAnalyzer() {
@@ -21,62 +22,38 @@ export default function FaceAnalyzer() {
 
   const fileInputRef = useRef(null);
 
-  // useEffect(() => {
-  //   const savedAnalysis = localStorage.getItem("analysis");
-  //   const savedImage = localStorage.getItem("uploadedImage");
-
-  //   if (savedAnalysis) {
-  //     setAnalysis(JSON.parse(savedAnalysis));
-  //     setStatus("results");
-  //   }
-
-  //   if (savedImage) {
-  //     setPreview(savedImage);
-  //   }
-  // }, []);
   useEffect(() => {
-    const savedAnalysis = sessionStorage.getItem("analysis");
-    const savedImage = sessionStorage.getItem("uploadedImage");
-
-    if (savedAnalysis) {
-      setAnalysis(JSON.parse(savedAnalysis));
+    // Remove legacy image/result caches; these belong in the backend or this tab only.
+    ["uploadedImage", "analysis", "recommendations", "glb_url"].forEach((key) => localStorage.removeItem(key));
+    sessionStorage.removeItem("uploadedImage");
+    const savedAnalysis = readSessionJson("analysis", null);
+    if (savedAnalysis?.symmetry_analysis?.region_scores) {
+      setAnalysis(savedAnalysis);
+      setPreview(savedAnalysis.uploaded_image || null);
       setStatus("results");
-    }
-
-    if (savedImage) {
-      setPreview(savedImage);
     }
   }, []);
 
-  const fileToBase64 = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-    });
+  useEffect(() => () => {
+    if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
+  }, [preview]);
 
   const handleFile = useCallback(async (file) => {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      setStatus("error");
+      return;
+    }
 
     setImage(file);
-
-    const base64 = await fileToBase64(file);
-    setPreview(base64);
-    // localStorage.setItem("uploadedImage", base64);
-    sessionStorage.setItem("uploadedImage", base64);
+    setPreview(URL.createObjectURL(file));
 
 
     setAnalysis(null);
     setProgress(0);
     setStatus("idle");
 
-    // sessionStorage.removeItem("analysis");
-    // sessionStorage.removeItem("glb_url");
-    localStorage.removeItem("analysis");
-    localStorage.removeItem("glb_url");
-    localStorage.removeItem("recommendations");
+    sessionStorage.removeItem("analysis");
 
   }, []);
 
@@ -112,40 +89,26 @@ export default function FaceAnalyzer() {
       setProgress(50);
 
       const response = await axios.post(
-        "http://127.0.0.1:8000/api/analyze-generate/",
+        apiUrl("api/analyze-generate/"),
         formData,
         {
           headers: {
             "Authorization": `Bearer ${access_token}`,
-            "Content-Type": "multipart/form-data",
           },
         }
       );
 
       setAnalysis(response.data);
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         "analysis",
         JSON.stringify(response.data)
       );
 
-      localStorage.setItem(
-        "recommendations",
-        JSON.stringify(response.data.recommendations)
-      );
-
-      if (response.data.generated_model?.glb_url) {
-        localStorage.setItem(
-          "glb_url",
-          response.data.generated_model.glb_url
-        );
-      }
-
       setStatus("results");
       setProgress(100);
 
-    } catch (error) {
-      console.error(error);
+    } catch {
       setStatus("error");
     }
   };
@@ -157,14 +120,11 @@ export default function FaceAnalyzer() {
     setStatus("idle");
     setProgress(0);
 
-    localStorage.removeItem("analysis");
-    localStorage.removeItem("glb_url");
-    localStorage.removeItem("recommendations");
+    sessionStorage.removeItem("analysis");
+    sessionStorage.removeItem("uploadedImage");
   };
 
   const score = analysis?.symmetry_analysis?.overall_score || 0;
-  const circumference = 2 * Math.PI * 52;
-  const offset = circumference - (score / 100) * circumference;
   const metrics = analysis
     ? Object.entries(analysis.symmetry_analysis.region_scores).map(
       ([key, value]) => ({
@@ -174,7 +134,7 @@ export default function FaceAnalyzer() {
     )
     : [];
 
-  const recommendations = analysis?.recommendations || JSON.parse(sessionStorage.getItem("recommendations") || "[]");
+  const recommendations = analysis?.recommendations || [];
 
   return (
     <div className="analyzer-page">
@@ -201,6 +161,9 @@ export default function FaceAnalyzer() {
       <div className="analyzer-main">
         <div
           className={`analyzer-dropzone ${dragOver ? "drag" : ""} ${preview ? "has-image" : ""}`}
+          onDrop={onDrop}
+          onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
         >
           {/* Always mounted */}
           <input

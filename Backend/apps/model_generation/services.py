@@ -4,6 +4,7 @@ import numpy as np
 import trimesh
 import os
 import uuid
+from django.conf import settings
 
 
 class FaceModelGenerator:
@@ -18,7 +19,7 @@ class FaceModelGenerator:
         )
         
         self.canonical = trimesh.load(
-            "media/models/canonical_face_model.obj",
+            settings.MEDIA_ROOT / "models" / "canonical_face_model.obj",
             process=False
         )
         
@@ -36,7 +37,10 @@ class FaceModelGenerator:
             cv2.COLOR_BGR2RGB
         )
 
-        results = self.face_mesh.process(rgb)
+        try:
+            results = self.face_mesh.process(rgb)
+        finally:
+            self.face_mesh.close()
 
         if not results.multi_face_landmarks:
             raise ValueError("No face detected")
@@ -72,21 +76,17 @@ class FaceModelGenerator:
         
         mesh.fix_normals()
 
-        os.makedirs(
-            "media/generated_models",
-            exist_ok=True
-        )
+        output_dir = settings.MEDIA_ROOT / "generated_models"
+        output_dir.mkdir(parents=True, exist_ok=True)
 
         file_id = str(uuid.uuid4())
 
-        glb_path = (
-            f"media/generated_models/{file_id}.glb"
-        )
+        glb_path = output_dir / f"{file_id}.glb"
 
-        mesh.export(glb_path)
+        mesh.export(str(glb_path))
 
         return {
-            "model_path": glb_path,
+            "model_path": str(glb_path),
             "vertices": len(vertices),
             "faces": len(faces)
         }

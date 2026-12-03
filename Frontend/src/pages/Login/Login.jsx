@@ -6,9 +6,10 @@ import { useNavigate } from 'react-router-dom'
 import { FaRegEye } from "react-icons/fa";
 import { FaRegEyeSlash } from "react-icons/fa";
 import { useEffect } from "react";
-import { GoogleLogin } from "@react-oauth/google";
 import { useGoogleLogin } from "@react-oauth/google";
+import toast from "react-hot-toast";
 import loginBg from "../../assets/login-bg.png"
+import { apiUrl } from "../../api";
 
 
 export default function Login() {
@@ -21,26 +22,30 @@ export default function Login() {
 
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
+      try {
+        const response = await axios.post(
+          apiUrl("accounts/google-login/"),
+          {
+            access_token: tokenResponse.access_token,
+          }
+        );
 
-      const response = await axios.post(
-        "http://127.0.0.1:8000/accounts/google-login/",
-        {
-          access_token: tokenResponse.access_token,
-        }
-      );
+        const storage = rememberMe ? localStorage : sessionStorage;
+        storage.setItem("access_token", response.data.access);
+        storage.setItem("refresh_token", response.data.refresh);
 
-      console.log(response.data);
-
-      localStorage.setItem("access_token", response.data.access);
-      localStorage.setItem("refresh_token", response.data.refresh);
-
-      navigate("/dashboard");
+        toast.success("Login Successful");
+        navigate("/dashboard");
+      } catch {
+        toast.error("Google login failed");
+      }
     },
 
     onError: () => {
-      console.log("Google Login Failed");
+      toast.error("Google Login Failed");
     },
   });
+
   useEffect(() => {
     const token =
       localStorage.getItem("access_token") ||
@@ -64,15 +69,13 @@ export default function Login() {
     e.preventDefault()
 
     try {
-      const response = await axios.post("http://127.0.0.1:8000/accounts/login/", {
+      const response = await axios.post(apiUrl("accounts/login/"), {
         email,
         password,
       });
 
-      alert(response.data.message)
-
       if (response.data.message === "Login Successful") {
-        localStorage.setItem("isLoggedIn", "true")
+        toast.success(response.data.message);
 
         if (rememberMe) {
           localStorage.setItem("access_token", response.data.access);
@@ -82,24 +85,25 @@ export default function Login() {
           sessionStorage.setItem("refresh_token", response.data.refresh);
         }
 
-
-
         if (rememberMe) {
           localStorage.setItem("rememberEmail", email);
-
         }
         else {
           localStorage.removeItem("rememberEmail");
         }
 
         navigate("/dashboard")
+      } else {
+        toast.error(response.data.message || "Login Failed");
       }
-
 
     }
     catch (error) {
-      console.log(error);
-      alert("login Failed");
+      toast.error(
+        error.response?.data?.message ||
+        error.response?.data?.detail ||
+        "Login Failed"
+      );
     }
   }
 
@@ -107,7 +111,7 @@ export default function Login() {
 
     <div className="login-page">
 
-      
+
       <div className="login-left">
         <img
           src={loginBg}
@@ -126,7 +130,7 @@ export default function Login() {
             <p className='hero-description'>Advanced 3D facial analysis technology <br />for accurate insights and better outcomes.</p>
           </div>
 
-          <div style ={{'justify-items': "center" , width: "100%"}} >
+          <div style={{ justifyItems: "center", width: "100%" }} >
             <div className="feature-box">
               <div className="feature">
                 <div className="icon">🛡️</div>
@@ -212,7 +216,7 @@ export default function Login() {
 
           <div className="login-divider"><span>or</span></div>
 
-          <button className="login-google" onClick={() => googleLogin()}>
+          {/* <button className="login-google" onClick={() => googleLogin()}>
             <svg viewBox="0 0 24 24" width="20" height="20">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
@@ -220,7 +224,7 @@ export default function Login() {
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38z" />
             </svg>
             Continue with Google
-          </button>
+          </button> */}
 
           <p className="login-signup">
             Don&apos;t have an account? <Link to="/signup">Sign up free</Link>

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber"
 import { useGLTF, OrbitControls, Environment } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { Center } from "@react-three/drei";
-import * as Three from "three"
+import PropTypes from "prop-types";
 
 function Model({modelUrl,scale,position,rotation}) {
 
@@ -39,6 +39,13 @@ function Model({modelUrl,scale,position,rotation}) {
   );
 }
 
+Model.propTypes = {
+  modelUrl: PropTypes.string.isRequired,
+  scale: PropTypes.number,
+  position: PropTypes.arrayOf(PropTypes.number),
+  rotation: PropTypes.arrayOf(PropTypes.number),
+};
+
 export default function FaceModel({ modelUrl, config = {} }) {
 
   const {
@@ -59,7 +66,7 @@ export default function FaceModel({ modelUrl, config = {} }) {
   return (
     <Canvas
       shadows
-      camera={{ position: [0, 0, 100], fov: 45 }}
+      camera={{ position: cameraPosition, fov: 45 }}
       style={{ width: "100%", height: "100%" }}>
 
       <ambientLight intensity={0.4} />
@@ -102,3 +109,17 @@ export default function FaceModel({ modelUrl, config = {} }) {
     </Canvas>
   );
 }
+
+FaceModel.propTypes = {
+  modelUrl: PropTypes.string,
+  config: PropTypes.shape({
+    scale: PropTypes.number,
+    position: PropTypes.arrayOf(PropTypes.number),
+    rotation: PropTypes.arrayOf(PropTypes.number),
+    cameraPosition: PropTypes.arrayOf(PropTypes.number),
+    minDistance: PropTypes.number,
+    maxDistance: PropTypes.number,
+    autoRotate: PropTypes.bool,
+    autoRotateSpeed: PropTypes.number,
+  }),
+};

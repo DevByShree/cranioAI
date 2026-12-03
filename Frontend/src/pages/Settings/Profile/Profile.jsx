@@ -1,14 +1,13 @@
 import "./Profile.css";
 import ProfileImageUploader from "../Components/ProfileImageUploader";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import axios from "axios";
+import { apiUrl, readSessionJson } from "../../../api";
 
 
 export default function Profile() {
 
-  const dashboardData = JSON.parse(
-    localStorage.getItem("dashboardData") || "{}"
-  );
+  const dashboardData = readSessionJson("dashboardData", {});
 
   const [user, setUser] = useState(
     dashboardData.user || {}
@@ -35,7 +34,7 @@ export default function Profile() {
   const handleSave = async () => {
     try {
       const res = await axios.put(
-        "http://127.0.0.1:8000/accounts/profile/",
+        apiUrl("accounts/profile/"),
         formData,
         {
           headers: {
@@ -44,16 +43,15 @@ export default function Profile() {
         }
       );
 
-      const dashboardData = JSON.parse(
-        localStorage.getItem("dashboardData") || "{}"
-      );
+      const dashboardData = readSessionJson("dashboardData", {});
 
       dashboardData.user = {
         ...dashboardData.user,
         ...res.data,
       };
+      setUser(dashboardData.user);
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         "dashboardData",
         JSON.stringify(dashboardData)
 
@@ -67,8 +65,8 @@ export default function Profile() {
       });
 
       alert("Profile updated successfully!");
-    } catch (err) {
-      console.error(err);
+    } catch {
+      alert("Unable to save profile. Please try again.");
     }
   };
 

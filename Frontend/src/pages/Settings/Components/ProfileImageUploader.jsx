@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
+import { apiUrl, mediaUrl, readSessionJson } from "../../../api";
 
-const API = "http://127.0.0.1:8000/accounts/profile/";
+const API = apiUrl("accounts/profile/");
 
 export default function ProfileImageUploader() {
 
   const [profile, setProfile] = useState(() => {
-    const dashboardData = JSON.parse(
-      localStorage.getItem("dashboardData") || "{}"
-    );
+    const dashboardData = readSessionJson("dashboardData", {});
 
     return dashboardData.user || {};
   });
@@ -32,27 +31,24 @@ export default function ProfileImageUploader() {
       const res = await axios.put(API, formData, {
         headers: {
           Authorization: `Bearer ${access_token}`,
-          "Content-Type": "multipart/form-data",
         },
       });
 
-      const dashboardData = JSON.parse(
-        localStorage.getItem("dashboardData") || "{}"
-      );
+        const dashboardData = readSessionJson("dashboardData", {});
 
       dashboardData.user = {
         ...dashboardData.user,
         ...res.data,
       };
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         "dashboardData",
         JSON.stringify(dashboardData)
       );
 
       setProfile(dashboardData.user);
-    } catch (err) {
-      console.error(err);
+    } catch {
+      alert("Unable to upload the profile image. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -61,7 +57,7 @@ export default function ProfileImageUploader() {
   return (
     <div className="profile-avatar" onChange={uploadImage}>
       {profile?.profile_image ? (
-        <img className="avatar-circle" src={`http://127.0.0.1:8000/${profile.profile_image}`} alt="Profile" />
+        <img className="avatar-circle" src={mediaUrl(profile.profile_image)} alt="Profile" />
       ) : (
         <div className="avatar-circle">
           {profile?.username?.charAt(0).toUpperCase() || "U"}

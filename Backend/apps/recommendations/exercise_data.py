@@ -1,9 +1,3 @@
-"""
-
-Master database of facial exercises used by the fuzzy recommendation engine.
-
-"""
-
 EXERCISES = [
 
     {

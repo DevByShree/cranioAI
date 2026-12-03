@@ -78,7 +78,8 @@ class HistoryAPIView(APIView):
 
         serializer = HistorySerializer(
             history,
-            many=True
+            many=True,
+            context={"request": request},
         )
 
         return Response(serializer.data)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
 import './Progress.css'
+import { readSessionJson } from "../../api";
 
 const filters = [
   { key: '30', label: 'Last 30 Days' },
@@ -12,7 +13,7 @@ const filters = [
 export default function Progress() {
   const [filter, setFilter] = useState('30')
 
-  const dashboard = JSON.parse(localStorage.getItem('dashboardData'));
+  const dashboard = readSessionJson('dashboardData', {});
   const allData = dashboard?.graph || [];
 
   const data = allData.filter(item => {

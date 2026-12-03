@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import './Home.css'
 import faceImg from '../../assets/image.png'
@@ -103,10 +103,10 @@ export default function Home() {
         <div className="home-hero-bg" />
         <div className="home-hero-inner">
           <div className="home-hero-left">
-            <div className="home-hero-badge">
+            {/* <div className="home-hero-badge">
               <span className="home-badge-dot" />
               AI Powered Facial Symmetry Analysis
-            </div>
+            </div> */}
             <h1 className="home-hero-title">
               Discover Your <div className="home-hero-highlight">Best Version.</div>
             </h1>
