@@ -21,11 +21,32 @@ export default function FaceAnalyzer() {
 
   const fileInputRef = useRef(null);
 
+  // useEffect(() => {
+  //   const savedAnalysis = localStorage.getItem("analysis");
+  //   const savedImage = localStorage.getItem("uploadedImage");
+
+  //   if (savedAnalysis) {
+  //     setAnalysis(JSON.parse(savedAnalysis));
+  //     setStatus("results");
+  //   }
+
+  //   if (savedImage) {
+  //     setPreview(savedImage);
+  //   }
+  // }, []);
   useEffect(() => {
-    if (analysis) {
-      sessionStorage.setItem("analysis", JSON.stringify(analysis));
+    const savedAnalysis = sessionStorage.getItem("analysis");
+    const savedImage = sessionStorage.getItem("uploadedImage");
+
+    if (savedAnalysis) {
+      setAnalysis(JSON.parse(savedAnalysis));
+      setStatus("results");
     }
-  }, [analysis]);
+
+    if (savedImage) {
+      setPreview(savedImage);
+    }
+  }, []);
 
   const fileToBase64 = (file) =>
     new Promise((resolve, reject) => {
@@ -43,13 +64,20 @@ export default function FaceAnalyzer() {
 
     const base64 = await fileToBase64(file);
     setPreview(base64);
+    // localStorage.setItem("uploadedImage", base64);
+    sessionStorage.setItem("uploadedImage", base64);
+
 
     setAnalysis(null);
     setProgress(0);
     setStatus("idle");
 
-    sessionStorage.removeItem("analysis");
-    sessionStorage.removeItem("glb_url");
+    // sessionStorage.removeItem("analysis");
+    // sessionStorage.removeItem("glb_url");
+    localStorage.removeItem("analysis");
+    localStorage.removeItem("glb_url");
+    localStorage.removeItem("recommendations");
+
   }, []);
 
   const onDrop = useCallback((e) => {
@@ -221,8 +249,8 @@ export default function FaceAnalyzer() {
             >
               {status === 'uploading' || status === 'analyzing' ? (
                 <>
-                  <span className="analyzer-spinner" /> Analyzing... </> 
-                  ) : (
+                  <span className="analyzer-spinner" /> Analyzing... </>
+              ) : (
                 <>
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10" />

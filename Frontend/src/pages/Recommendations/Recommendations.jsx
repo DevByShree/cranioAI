@@ -112,7 +112,16 @@ export default function Recommendations() {
                 <span>{ex.category}</span>
               </div>
             </div>
-            <button className="rec-start-btn">Start Exercise</button>
+            {ex.video?.map((url, index) => (
+              <button
+                key={index}
+                className="rec-start-btn"
+                onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+              >
+                Start Exercise {index + 1}
+              </button>
+            ))}
+
           </div>
         ))}
       </div>

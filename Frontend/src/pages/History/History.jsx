@@ -53,7 +53,7 @@ export default function History() {
   const exportCSV = () => {
     if (!history.length) return;
 
-    const rows = history.map((item,index) => ({
+    const rows = history.map((item, index) => ({
       ID: index + 1,
       Date: new Date(item.created_at).toLocaleDateString(),
       Time: new Date(item.created_at).toLocaleTimeString(),
