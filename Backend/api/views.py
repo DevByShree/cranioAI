@@ -11,7 +11,7 @@ from .serializers import ImageUploadSerializer
 from apps.symmetry_analysis.services import (SymmetryAnalysisService)
 from apps.model_generation.services import (FaceModelGenerator)
 from apps.recommendations.services import (RecommendationService)
-from analysis.models import AnalysisHistory
+from analysis_history.models import AnalysisHistory
 
 class AnalyzeAndGenerateAPIView(APIView):
     

@@ -65,7 +65,7 @@ class AsymmetryHeatmap:
         heat = np.zeros((h, w),
          dtype=np.float32)
 
-        for region, polygons in HEATMAP_POLYGONS.items():
+        for polygons in HEATMAP_POLYGONS.values():
             region_layer = np.zeros_like(heat)
             region_mask = np.zeros(
                 (h, w),dtype=np.uint8)
@@ -119,10 +119,6 @@ class AsymmetryHeatmap:
             9
         )
         heat = (heat * 255).astype(np.uint8)
-        colored = np.zeros(
-            (h, w, 3),
-            dtype=np.uint8
-        )
         colored = cv2.applyColorMap(
             heat,
             cv2.COLORMAP_TURBO
@@ -137,4 +133,4 @@ class AsymmetryHeatmap:
             0.65,
             0
         )
-        return colored, overlay
+        return overlay

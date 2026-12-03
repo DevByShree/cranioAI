@@ -3,7 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
-from analysis.models import AnalysisHistory
+from analysis_history.models import AnalysisHistory
 from accounts.models import UserProfile
 from .serializers import HistorySerializer
 

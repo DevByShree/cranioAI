@@ -31,7 +31,7 @@ INSTALLED_APPS = [
     "apps.symmetry_analysis.apps.SymmetryAnalysisConfig",
     "apps.model_generation.apps.ModelGenerationConfig",
     'accounts',
-    "analysis",
+    'analysis_history.apps.AnalysisConfig',
     ]
 
 REST_FRAMEWORK = {

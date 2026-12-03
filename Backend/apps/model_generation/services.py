@@ -2,7 +2,6 @@ import cv2
 import mediapipe as mp
 import numpy as np
 import trimesh
-import os
 import uuid
 from django.conf import settings
 
@@ -49,8 +48,6 @@ class FaceModelGenerator:
             results.multi_face_landmarks[0]
         )
         
-        h, w, _ = image.shape
-
         vertices = []
 
         for lm in face_landmarks.landmark:
@@ -71,7 +68,6 @@ class FaceModelGenerator:
             vertices=vertices,
             faces=faces,
             process=False
-            # process=True
         )
         
         mesh.fix_normals()

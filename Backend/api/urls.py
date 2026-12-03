@@ -1,5 +1,5 @@
 from django.urls import path
-from analysis import views
+from analysis_history import views
 from .views import AnalyzeAndGenerateAPIView
 
 urlpatterns = [

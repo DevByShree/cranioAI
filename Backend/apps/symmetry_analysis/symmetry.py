@@ -87,12 +87,6 @@ class SymmetryAnalyzer:
 
         return np.mean(errors)
 
-    def overall_error(self, region_errors):
-        
-        return np.mean(
-            list(region_errors.values())
-
-        )
     def analyze(self, landmarks, normalize=False):
 
         if normalize:
@@ -161,25 +155,6 @@ class SymmetryAnalyzer:
 
             )
         return results
-    
-    def landmark_errors(self, landmarks, mid_x):
-        errors = {}
-        for left, right in LANDMARK_PAIRS.items():
-            left_point = landmarks[left]
-            right_point = landmarks[right]
-            mirrored = mirror(
-                left_point,
-                mid_x
-            )
-
-            error = np.linalg.norm(
-                mirrored - right_point
-            )
-
-            errors[left] = error
-            errors[right] = error
-
-        return errors
     
     def pair_errors(self, landmarks, mid_x):
         errors = []

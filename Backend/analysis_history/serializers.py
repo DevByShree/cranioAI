@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from analysis.models import AnalysisHistory
+from analysis_history.models import AnalysisHistory
 
 class HistorySerializer(serializers.ModelSerializer):
     uploaded_image = serializers.SerializerMethodField()

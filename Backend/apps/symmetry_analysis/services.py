@@ -42,7 +42,7 @@ class SymmetryAnalysisService:
         overall_score, report = self.scorer.calculate(
             normalized_results
         )
-        heatmap_img, overlay_img = self.heatmap.generate(
+        overlay_img = self.heatmap.generate(
             aligned_image,
             aligned_landmarks,
             pixel_results["pair_errors"]
